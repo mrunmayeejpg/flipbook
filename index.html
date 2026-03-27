@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Swarajya Flipbook</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+
+<style>
+  *, *::before .book-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at left center,
+      rgba(212, 158, 23, 0.436), transparent 60%),
+    radial-gradient(ellipse at right center,
+      rgba(103, 75, 4, 0.619), transparent 60%);
+  pointer-events: none;
+}
+  , *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold:       #d4a017;
+    --gold-light: #f0cc6a;
+    --gold-dim:   #8a6010;
+    --ink:        #3a2912;
+  }
+
+  body {
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+    background: var(--ink);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Cormorant Garamond', serif;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 58%,
+        rgba(180,100,10,0.22) 0%, rgba(120,50,5,0.12) 45%, transparent 75%),
+      radial-gradient(ellipse 100% 70% at 50% 100%,
+        rgba(80,20,0,0.5) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+
+  .texture {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 0;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(200,150,50,0.015) 0px, rgba(200,150,50,0.015) 1px,
+      transparent 1px, transparent 8px
+    );
+  }
+
+  .sparks { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .sparks span {
+    position: absolute; bottom: -10px; border-radius: 50%; opacity: 0;
+    animation: rise linear infinite;
+  }
+  @keyframes rise {
+    0%   { transform: translateY(0) scale(1); opacity: 0.8; }
+    80%  { opacity: 0.3; }
+    100% { transform: translateY(-80vh) translateX(var(--drift)) scale(0.2); opacity: 0; }
+  }
+
+  /* ── WRAPPER ── */
+  .wrapper {
+    position: relative; z-index: 1;
+    width: 100vw; height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between;
+    padding: 10px 4px 6px;
+  }
+  .stf__wrapper {
+  background: transparent !important;
+}
+
+  .topbar {
+    width: 100%; display: flex; flex-direction: column;
+    align-items: center; gap: 8px; flex-shrink: 0;
+    margin-bottom: 30px;
+  }
+  .rule { width: 100%; display: flex; align-items: center; gap: 10px; }
+  .rule-line {
+    flex: 1; height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold-dim), var(--gold), var(--gold-dim), transparent);
+  }
+  .title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(16px, 2.5vw, 80px);
+    font-weight: 900; letter-spacing: 0.22em;
+    color: var(--gold-light); white-space: nowrap; padding: 0 14px;
+    text-shadow: 0 0 8px rgba(212,160,23,0.9), 0 0 28px rgba(212,160,23,0.4);
+  }
+  .subtitle {
+    font-style: italic; font-size: clamp(9px, 0.9vw, 13px);
+    color: rgba(212,160,23,0.5); letter-spacing: 0.26em; text-transform: uppercase;
+  }
+
+  /* ── BOOK STAGE: fills all remaining space ── */
+  .book-stage {
+    flex: 1; width: 100%;
+    display: flex; justify-content: center; align-items: center;
+    position: relative; min-height: 0;
+  }
+  .book-stage::after {
+    content: '';
+    position: absolute; bottom: -4px; left: 50%;
+    transform: translateX(-50%);
+    width: 70%; height: 28px;
+    background: radial-gradient(ellipse, rgba(200,130,20,0.25) 0%, transparent 70%);
+    filter: blur(8px); pointer-events: none;
+  }
+
+  #book {
+    display: block;
+    background: #0e0b06;
+    box-shadow:
+      -10px 0 40px rgba(0,0,0,0.85),
+       10px 0 40px rgba(0,0,0,0.85),
+       0 18px 55px rgba(0,0,0,0.9),
+       0 0 0 1px rgba(200,150,40,0.12);
+       z-index: 2;
+       position: relative;
+
+  }
+  
+
+
+  .page { background: #0e0b06; overflow: hidden; z-index: 2; }
+  .page img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .spine-glow {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3px;
+  height: 100%;
+  background: #d4a017;
+  opacity: 0.6;
+
+  z-index: 1;   /* 👈 visible again */
+  pointer-events: none;
+}
+#bookWrap {
+  position: relative;
+  z-index: 1;
+}
+
+  /* ── CONTROLS ── */
+  .controls {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center; /* keep centered */
+  gap: 14px;
+  padding: 5px 0 2px;
+  position: relative; /* important */
+}
+  .btn {
+    width: 42px; height: 42px; border-radius: 50%;
+    border: 1px solid rgba(212,160,23,0.35);
+    background: rgba(20,12,4,0.7); color: var(--gold);
+    font-size: 17px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(8px); transition: all 0.2s;
+    box-shadow: 0 0 10px rgba(212,160,23,0.1);
+  }
+  .btn:hover {
+    background: rgba(212,160,23,0.18); border-color: var(--gold);
+    box-shadow: 0 0 16px rgba(212,160,23,0.4); transform: scale(1.1);
+  }
+  .btn-play { width: 54px; height: 54px; font-size: 19px; border-color: rgba(212,160,23,0.6); }
+  .page-counter {
+  position: absolute;
+  right: calc(50% - (var(--book-width) / 2) + 10px);
+  font-size: 42px;
+  color: rgba(212,160,23,0.5);
+  letter-spacing: 0.2em;
+  margin-left = auto;
+}
+  .speed-label {
+    font-size: 11px; color: rgba(212,160,23,0.4);
+    letter-spacing: 0.12em; cursor: pointer; transition: color 0.2s;
+  }
+  .speed-label:hover { color: var(--gold); }
+  .bottom-rule {
+    width: 100%; height: 1px; flex-shrink: 0;
+    background: linear-gradient(to right, transparent, var(--gold-dim), transparent);
+    margin-top: 3px;
+  }
+  .side-img {
+  position: absolute;
+  top: 75%;
+  transform: translateY(-50%);
+  height: 60%;      /* adjust size */
+  opacity: 0.9;
+  z-index: 0;       /* behind book */
+}
+
+.side-img.left {
+  left: 10px;
+}
+
+.side-img.right {
+  right: 10px;
+}
+</style>
+</head>
+<body>
+
+<div class="sparks" id="sparks"></div>
+<div class="texture"></div>
+<img src="images/left.png" class="side-img left">
+<img src="images/right.png" class="side-img right">
+
+<div class="wrapper">
+  <div class="topbar">
+    <div class="rule">
+      <div class="rule-line"></div>
+      <div class="title">SWARAJYA</div>
+      <div class="rule-line"></div>
+    </div>
+  </div>
+
+  <div class="book-stage" id="bookStage">
+    <div style="position:relative;display:inline-block;" id="bookWrap">
+      <div id="book"></div>
+      <div class="spine-glow" id="spineGlow"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" onclick="prevPage()">&#10216;</button>
+    <button class="btn btn-play" id="playBtn" onclick="togglePlay()">▶</button>
+    <button class="btn" onclick="nextPage()">&#10217;</button>
+    <span class="page-counter" id="pageCounter">1 / 44</span>
+  </div>
+
+  <div class="bottom-rule"></div>
+</div>
+
+```html
+<!-- ONLY SCRIPT PART CHANGED (rest same as your file) -->
+
+```html
+```html
+<script>
+// ── SPARKS ──
+const sparksEl = document.getElementById('sparks');
+for (let i = 0; i < 40; i++) {
+  const s = document.createElement('span');
+  s.style.cssText = `
+    left:${Math.random()*100}%;
+    animation-delay:${Math.random()*8}s;
+    animation-duration:${4+Math.random()*7}s;
+    --drift:${(Math.random()-0.5)*120}px;
+    width:${1+Math.random()*3}px;height:${1+Math.random()*3}px;
+    background:hsl(${35+Math.random()*25},90%,${55+Math.random()*20}%);
+  `;
+  sparksEl.appendChild(s);
+}
+
+// ── SIZING ──
+const TOTAL_SLIDES = 44;
+const A4 = 1 / Math.SQRT2;
+
+const stage = document.getElementById('bookStage');
+const stageW = stage.clientWidth;
+const stageH = stage.clientHeight;
+
+let pageH = stageH * 1;
+let pageW = pageH * A4;
+
+if (pageW * 2 > stageW * 1.4) {
+  pageW = (stageW * 0.99) / 2;
+  pageH = pageW / A4;
+}
+
+pageW = Math.floor(pageW);
+pageH = Math.floor(pageH);
+
+const bookEl = document.getElementById('book');
+bookEl.style.width  = (pageW * 2) + 'px';
+bookEl.style.height = pageH + 'px';
+
+const wrap = document.getElementById('bookWrap');
+wrap.style.width  = (pageW * 2) + 'px';
+wrap.style.height = pageH + 'px';
+
+// page counter alignment
+document.documentElement.style.setProperty('--book-width', (pageW * 2) + 'px');
+
+document.getElementById('spineGlow').style.height = pageH + 'px';
+
+// ── PAGE FLIP ──
+const pageFlip = new St.PageFlip(bookEl, {
+  width:  pageW,
+  height: pageH,
+  size: 'fixed',
+  showCover: true,
+  useMouseEvents: true,
+  drawShadow: true,
+  maxShadowOpacity: 0.65,
+  mobileScrollSupport: false,
+  swipeDistance: 30,
+  usePortrait: true
+});
+pageFlip.on('changeState', (e) => {
+  if (e.data === 'flipping') {
+    const index = pageFlip.getCurrentPageIndex();
+
+    if (index === 0) {
+      // hide LEFT during flip
+      bookEl.style.clipPath = `inset(0 0 0 ${pageW}px)`;
+    } 
+    else if (index === TOTAL_SLIDES - 1) {
+      // hide RIGHT during flip
+      bookEl.style.clipPath = `inset(0 ${pageW}px 0 0)`;
+    } 
+    else {
+      bookEl.style.clipPath = 'none';
+    }
+
+    wrap.style.transform = 'translateX(0)'; // keep animation smooth
+  }
+});
+// ── LOAD PAGES ──
+const pages = [];
+for (let i = 1; i <= TOTAL_SLIDES; i++) {
+  const div = document.createElement('div');
+  div.className = 'page';
+
+  const img = document.createElement('img');
+  img.src = `flipbook/Slide${i}.JPG`;
+  img.onerror = function() {
+    this.onerror = null;
+    this.src = `flipbook/slide${i}.jpg`;
+  };
+
+  div.appendChild(img);
+  pages.push(div);
+}
+pageFlip.loadFromHTML(pages);
+
+// ── FIX FIRST PAGE (HIDE LEFT DUMMY CLEANLY) ──
+function adjustBookLayout() {
+  const index = pageFlip.getCurrentPageIndex();
+
+  if (index === 0) {
+    // FIRST PAGE
+    bookEl.style.clipPath = `inset(0 0 0 ${pageW}px)`;
+    wrap.style.transform = `translateX(-${pageW / 2}px)`;
+  } 
+  else if (index === TOTAL_SLIDES - 1) {
+    // LAST PAGE
+    bookEl.style.clipPath = `inset(0 ${pageW}px 0 0)`;
+    wrap.style.transform = `translateX(${pageW / 2}px)`;
+  } 
+  else {
+    // NORMAL
+    bookEl.style.clipPath = `none`;
+    wrap.style.transform = `translateX(0)`;
+  }
+}
+
+// ── COUNTER ──
+const counter = document.getElementById('pageCounter');
+
+function updateCounter() {
+  counter.textContent = `${pageFlip.getCurrentPageIndex() + 1} / ${TOTAL_SLIDES}`;
+}
+
+pageFlip.on('flip', () => {
+  updateCounter();
+  adjustBookLayout();
+});
+
+// ── CONTROLS ──
+function nextPage() { pageFlip.flipNext(); }
+function prevPage() { pageFlip.flipPrev(); }
+
+// ── AUTOPLAY ──
+let autoplay = false;
+let interval = null;
+
+function startInterval() {
+  interval = setInterval(() => {
+    if (pageFlip.getCurrentPageIndex() < TOTAL_SLIDES - 1) {
+      pageFlip.flipNext();
+    } else {
+      clearInterval(interval);
+      autoplay = false;
+      document.getElementById('playBtn').innerHTML = '▶';
+    }
+  }, 3000);
+}
+
+function togglePlay() {
+  const btn = document.getElementById('playBtn');
+
+  autoplay = !autoplay;
+
+  if (autoplay) {
+    btn.innerHTML = '⏸';
+
+    if (pageFlip.getCurrentPageIndex() >= TOTAL_SLIDES - 1) {
+      pageFlip.flip(0);
+    }
+
+    startInterval();
+  } else {
+    clearInterval(interval);
+    btn.innerHTML = '▶';
+  }
+}
+
+// ── KEYBOARD ──
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') nextPage();
+  if (e.key === 'ArrowLeft')  prevPage();
+  if (e.key === ' ') {
+    e.preventDefault();
+    togglePlay();
+  }
+});
+
+// ── INIT ──
+adjustBookLayout();
+updateCounter();
+</script>
+```
+
+
+```
+
+</body>
+</html>
